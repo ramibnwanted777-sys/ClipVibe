@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ClipVibe · TikTok Style</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* الأساسيات */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: #000; color: #fff; height: 100vh; overflow: hidden; }
+        
+        .app-container { 
+            height: 100vh; 
+            width: 100%; 
+            max-width: 500px; 
+            margin: 0 auto; 
+            background: #000; 
+            position: relative; 
+            overflow: hidden;
+        }
+
+        /* شريط التنقل السفلي */
+        .bottom-nav { 
+            position: fixed; 
+            bottom: 0; 
+            max-width: 500px; 
+            width: 100%; 
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid #2a2a2a; 
+            display: flex; 
+            justify-content: space-around; 
+            padding: 12px 0; 
+            z-index: 100; 
+        }
+        .nav-item { color: #888; font-size: 1.5rem; cursor: pointer; transition: 0.2s; }
+        .nav-item.active { color: #ff0050; }
+
+        /* الشريط العلوي */
+        .top-bar { 
+            position: fixed;
+            top: 0;
+            max-width: 500px;
+            width: 100%;
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 16px; 
+            background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, transparent 100%);
+            z-index: 90; 
+        }
+        .logo { 
+            font-size: 1.8rem; 
+            font-weight: 700; 
+            background: linear-gradient(45deg, #ff0050, #ff6b00); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            cursor: pointer; 
+        }
+
+        /* شريط البحث */
+        .search-bar { 
+            background: rgba(30,30,30,0.8); 
+            backdrop-filter: blur(10px);
+            border-radius: 30px; 
+            padding: 8px 16px; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            width: 200px; 
+            border: 1px solid #333;
+        }
+        .search-bar input { 
+            background: none; 
+            border: none; 
+            color: white; 
+            width: 100%; 
+            outline: none; 
+        }
+
+        /* نتائج البحث */
+        .search-results { 
+            position: fixed; 
+            top: 70px; 
+            left: 16px; 
+            right: 16px; 
+            background: #1c1c1c; 
+            border-radius: 20px; 
+            border: 1px solid #333; 
+            max-height: 400px; 
+            overflow-y: auto; 
+            display: none; 
+            z-index: 200; 
+        }
+        .search-results.active { display: block; }
+        .search-result-item { 
+            display: flex; 
+            align-items: center; 
+            padding: 12px; 
+            border-bottom: 1px solid #333; 
+            cursor: pointer; 
+        }
+        .search-result-item:hover { background: #2a2a2a; }
+
+        /* واجهات العرض */
+        .view { 
+            display: none; 
+            height: 100vh;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+        .view.active { display: block; }
+
+        /* حاوية الفيديو الرئيسية */
+        #videoFeed, #subscriptionsFeed {
+            height: 100%;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+        }
+
+        /* بطاقة الفيديو */
+        .video-card { 
+            height: 100vh;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            position: relative;
+            background: #000;
+        }
+
+        .video-player-container { 
+            width: 100%; 
+            height: 100%; 
+            background: #000; 
+            position: relative; 
+            overflow: hidden; 
+        }
+        
+        video { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+            background: #000; 
+        }
+
+        /* معلومات الفيديو */
+        .video-info-overlay {
+            position: absolute;
+            bottom: 100px;
+            left: 16px;
+            right: 80px;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            z-index: 20;
+        }
+
+        .video-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .video-caption {
+            font-size: 0.9rem;
+            color: #ddd;
+            margin-bottom: 10px;
+        }
+
+        .channel-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        .channel-avatar-small {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid #ff0050;
+        }
+
+        .channel-avatar-small img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .channel-name {
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        /* زر المتابعة */
+        .follow-btn-small {
+            background: #ff0050;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .follow-btn-small.following {
+            background: #333;
+            border: 1px solid #ff0050;
+        }
+
+        /* أزرار التفاعل */
+        .action-sidebar {
+            position: absolute;
+            bottom: 120px;
+            right: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 30;
+        }
+
+        .action-btn {
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            border: none;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.3rem;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .action-btn span {
+            font-size: 0.7rem;
+            margin-top: 2px;
+        }
+
+        .action-btn.liked {
+            color: #ff0050;
+        }
+
+        /* زر الصوت */
+        .volume-btn {
+            position: absolute;
+            top: 80px;
+            right: 16px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 30;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .volume-btn.muted {
+            color: #ff0050;
+        }
+
+        /* شريط التقدم */
+        .progress-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: rgba(255,255,255,0.2);
+            z-index: 40;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #ff0050;
+            transition: width 0.1s linear;
+        }
+
+        /* زر رفع المحتوى */
+        .upload-btn { 
+            position: fixed; 
+            bottom: 80px; 
+            right: 20px; 
+            background: #ff0050; 
+            width: 60px; 
+            height: 60px; 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            cursor: pointer; 
+            box-shadow: 0 4px 15px rgba(255,0,80,0.3); 
+            z-index: 90; 
+        }
+        .upload-btn i { font-size: 1.8rem; color: white; }
+
+        /* صفحة القناة */
+        .channel-page {
+            background: #000;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        .channel-header {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .channel-banner {
+            height: 150px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .channel-banner:hover::after {
+            content: '\f030';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+        }
+
+        .channel-banner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .channel-avatar-large {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid #ff0050;
+            margin: -50px auto 10px;
+            position: relative;
+            z-index: 10;
+            background: #000;
+            cursor: pointer;
+        }
+
+        .channel-avatar-large:hover::after {
+            content: '\f030';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            border-radius: 50%;
+        }
+
+        .channel-avatar-large img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .channel-info-large {
+            text-align: center;
+            padding: 0 16px;
+        }
+
+        .channel-name-large {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .channel-bio {
+            color: #888;
+            margin-bottom: 15px;
+        }
+
+        .channel-stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 15px 0;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ff0050;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .channel-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .channel-action-btn {
+            background: #ff0050;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .channel-action-btn.secondary {
+            background: #333;
+            border: 1px solid #ff0050;
+        }
+
+        /* تبويبات القناة */
+        .channel-tabs {
+            display: flex;
+            border-bottom: 1px solid #333;
+            margin-top: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            cursor: pointer;
+            color: #888;
+        }
+
+        .tab.active {
+            color: #ff0050;
+            border-bottom: 2px solid #ff0050;
+        }
+
+        /* شبكة محتوى القناة */
+        .channel-content-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2px;
+            padding: 2px;
+        }
+
+        .channel-content-item {
+            aspect-ratio: 9/16;
+            background: #111;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .channel-content-item img,
+        .channel-content-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .channel-content-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8));
+            padding: 10px;
+            color: white;
+        }
+
+        .channel-content-title {
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .channel-content-stats {
+            display: flex;
+            gap: 10px;
+            font-size: 0.8rem;
+            color: #ff0050;
+            margin-top: 5px;
+        }
+
+        /* زر الحذف */
+        .delete-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(255,0,80,0.8);
+            color: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 20;
+            font-size: 0.9rem;
+        }
+
+        .delete-btn:hover {
+            background: #ff0050;
+        }
+
+        /* زر الرجوع */
+        .back-btn {
+            position: absolute;
+            top: 60px;
+            left: 16px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 50;
+            border: 1px solid #ff0050;
+        }
+
+        /* النوافذ المنبثقة */
+        .modal { 
+            display: none; 
+            position: fixed; 
+            inset: 0; 
+            background: rgba(0,0,0,0.95); 
+            z-index: 1000; 
+            align-items: center; 
+            justify-content: center; 
+            overflow-y: auto; 
+            padding: 20px; 
+        }
+        .modal.active { display: flex; }
+        .modal-content { 
+            background: #1a1a1a; 
+            padding: 25px; 
+            border-radius: 20px; 
+            width: 100%; 
+            max-width: 400px; 
+            max-height: 80vh; 
+            overflow-y: auto; 
+        }
+        .modal-content h3 { margin-bottom: 20px; color: #ff0050; }
+        
+        input, textarea, select { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 10px 0; 
+            background: #222; 
+            border: 1px solid #333; 
+            color: white; 
+            border-radius: 8px; 
+        }
+        textarea { min-height: 80px; resize: vertical; }
+        
+        .btn-primary { 
+            background: #ff0050; 
+            color: white; 
+            border: none; 
+            padding: 12px; 
+            width: 100%; 
+            border-radius: 25px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin: 5px 0; 
+        }
+        .btn-secondary { 
+            background: #333; 
+            color: white; 
+            border: none; 
+            padding: 12px; 
+            width: 100%; 
+            border-radius: 25px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin: 5px 0; 
+        }
+        .btn-danger { 
+            background: #dc3545; 
+            color: white; 
+            border: none; 
+            padding: 12px; 
+            width: 100%; 
+            border-radius: 25px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin: 5px 0; 
+        }
+
+        .upload-options { 
+            display: flex; 
+            gap: 10px; 
+            margin-bottom: 20px; 
+        }
+        .upload-option { 
+            flex: 1; 
+            text-align: center; 
+            padding: 15px; 
+            background: #222; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            border: 1px solid #333; 
+        }
+        .upload-option.active { 
+            background: #ff0050; 
+            border-color: #ff0050; 
+        }
+        .upload-option i { 
+            font-size: 1.5rem; 
+            display: block; 
+            margin-bottom: 5px; 
+        }
+        
+        .upload-area { 
+            border: 2px dashed #444; 
+            border-radius: 10px; 
+            padding: 30px; 
+            text-align: center; 
+            margin: 15px 0; 
+            cursor: pointer; 
+        }
+        .upload-area:hover { border-color: #ff0050; }
+        .file-input { display: none; }
+
+        /* رسائل التنبيه */
+        .alert { 
+            position: fixed; 
+            top: 20px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            background: #ff0050; 
+            color: white; 
+            padding: 12px 25px; 
+            border-radius: 25px; 
+            z-index: 2000; 
+            animation: slideDown 0.3s ease; 
+        }
+        @keyframes slideDown { from { top: -50px; } to { top: 20px; } }
+
+        /* رسالة تفعيل الصوت */
+        .audio-activation {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ff0050;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-weight: bold;
+            z-index: 1000;
+            animation: pulse 2s infinite;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255,0,80,0.5);
+        }
+
+        @keyframes pulse {
+            0% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.1); }
+            100% { transform: translateX(-50%) scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="top-bar">
+        <div class="logo" onclick="playSound('nav'); switchView('feed')">ClipVibe</div>
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="بحث عن قنوات..." id="searchInput" oninput="searchChannels()">
+        </div>
+    </div>
+
+    <div class="search-results" id="searchResults"></div>
+
+    <!-- رسالة تفعيل الصوت التلقائي -->
+    <div class="audio-activation" id="audioActivation" onclick="enableAutoAudio()">
+        <i class="fas fa-volume-up"></i> اضغط هنا لتفعيل الصوت التلقائي
+    </div>
+
+    <!-- الرئيسية -->
+    <div id="feedView" class="view active">
+        <div id="videoFeed"></div>
+    </div>
+
+    <!-- الاشتراكات -->
+    <div id="subscriptionsView" class="view">
+        <div id="subscriptionsFeed"></div>
+    </div>
+
+    <!-- القناة الشخصية -->
+    <div id="channelView" class="view">
+        <div id="channelContent"></div>
+    </div>
+
+    <!-- مشاهدة قناة معينة -->
+    <div id="singleChannelView" class="view">
+        <button class="back-btn" onclick="goBack()"><i class="fas fa-arrow-right"></i></button>
+        <div id="singleChannelContent" class="channel-page"></div>
+    </div>
+
+    <div class="bottom-nav">
+        <i class="fas fa-home nav-item active" onclick="handleNavClick(this, 'feed')"></i>
+        <i class="fas fa-heart nav-item" onclick="handleNavClick(this, 'subscriptions')"></i>
+        <i class="fas fa-user nav-item" onclick="handleNavClick(this, 'channel')"></i>
+    </div>
+
+    <!-- زر رفع المحتوى -->
+    <div class="upload-btn" onclick="openUploadModal()">
+        <i class="fas fa-plus"></i>
+    </div>
+</div>
+
+<!-- باقي النوافذ المنبثقة (نفس الكود السابق) -->
+<div class="modal" id="uploadModal">
+    <div class="modal-content">
+        <h3>رفع محتوى جديد</h3>
+        <div class="upload-options">
+            <div class="upload-option active" onclick="selectUploadType('video')" id="videoOption">
+                <i class="fas fa-video"></i><span>فيديو</span>
+            </div>
+            <div class="upload-option" onclick="selectUploadType('photo')" id="photoOption">
+                <i class="fas fa-image"></i><span>صورة</span>
+            </div>
+        </div>
+        <div id="videoUploadSection">
+            <input type="text" id="videoTitle" placeholder="عنوان الفيديو">
+            <textarea id="videoCaption" placeholder="وصف الفيديو"></textarea>
+            <div class="upload-area" onclick="document.getElementById('videoFile').click()">
+                <i class="fas fa-cloud-upload-alt"></i><p>اضغط لرفع فيديو</p>
+            </div>
+            <input type="file" id="videoFile" class="file-input" accept="video/*" onchange="handleVideoSelect(this)">
+            <div id="selectedVideoName" style="color:#888;"></div>
+        </div>
+        <div id="photoUploadSection" style="display:none;">
+            <input type="text" id="photoTitle" placeholder="عنوان المنشور">
+            <textarea id="photoCaption" placeholder="وصف الصورة"></textarea>
+            <div class="upload-area" onclick="document.getElementById('photoFile').click()">
+                <i class="fas fa-cloud-upload-alt"></i><p>اضغط لرفع صورة</p>
+            </div>
+            <input type="file" id="photoFile" class="file-input" accept="image/*" onchange="handlePhotoSelect(this)">
+            <div id="selectedPhotoName" style="color:#888;"></div>
+        </div>
+        <button class="btn-primary" onclick="uploadContent()">رفع المحتوى</button>
+        <button class="btn-secondary" onclick="closeUploadModal()">إلغاء</button>
+    </div>
+</div>
+
+<div class="modal" id="createChannelModal">
+    <div class="modal-content">
+        <h3>إنشاء قناة جديدة</h3>
+        <input type="text" id="newChannelName" placeholder="اسم القناة">
+        <select id="newChannelCategory">
+            <option value="general">عام</option>
+            <option value="tech">تقنية</option>
+            <option value="food">طبخ</option>
+            <option value="travel">سفر</option>
+            <option value="sports">رياضة</option>
+        </select>
+        <textarea id="newChannelBio" placeholder="وصف القناة"></textarea>
+        <button class="btn-primary" onclick="createChannel()">إنشاء القناة</button>
+        <button class="btn-secondary" onclick="closeCreateChannelModal()">إلغاء</button>
+    </div>
+</div>
+
+<div class="modal" id="commentsModal">
+    <div class="modal-content">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <h4 style="color:#ff0050;">التعليقات</h4>
+            <button onclick="closeCommentsModal()" style="background:none; border:none; color:#888; font-size:1.2rem;"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="comments-list" id="commentsList" style="max-height:300px; overflow-y:auto;"></div>
+        <div class="add-comment" style="display:flex; gap:10px; margin-top:15px;">
+            <input type="text" id="newComment" placeholder="أكتب تعليقاً..." style="flex:1;">
+            <button onclick="addComment()" style="background:#ff0050; border:none; color:white; width:40px; height:40px; border-radius:50%;"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="fullscreenModal" style="background: black; padding: 0;">
+    <div style="width:100%; height:100%; position:relative;">
+        <video id="fullscreenVideo" controls autoplay style="width:100%; height:100%; object-fit:contain;"></video>
+        <button onclick="closeFullscreen()" style="position:fixed; top:20px; right:20px; background:rgba(0,0,0,0.7); color:white; border:none; width:50px; height:50px; border-radius:50%; border:2px solid #ff0050; font-size:1.5rem; cursor:pointer;"><i class="fas fa-times"></i></button>
+    </div>
+</div>
+
+<div class="modal" id="editChannelModal">
+    <div class="modal-content">
+        <h3>تعديل القناة</h3>
+        <div class="upload-options">
+            <div class="upload-option active" onclick="selectEditType('info')" id="infoOption">
+                <i class="fas fa-info-circle"></i><span>معلومات</span>
+            </div>
+            <div class="upload-option" onclick="selectEditType('avatar')" id="avatarOption">
+                <i class="fas fa-camera"></i><span>الصورة</span>
+            </div>
+            <div class="upload-option" onclick="selectEditType('banner')" id="bannerOption">
+                <i class="fas fa-image"></i><span>الغلاف</span>
+            </div>
+        </div>
+        
+        <div id="editInfoSection">
+            <input type="text" id="editChannelName" placeholder="اسم القناة">
+            <select id="editChannelCategory">
+                <option value="general">عام</option>
+                <option value="tech">تقنية</option>
+                <option value="food">طبخ</option>
+                <option value="travel">سفر</option>
+                <option value="sports">رياضة</option>
+            </select>
+            <textarea id="editChannelBio" placeholder="وصف القناة"></textarea>
+        </div>
+        
+        <div id="editAvatarSection" style="display:none;">
+            <div class="upload-area" onclick="document.getElementById('avatarFile').click()">
+                <i class="fas fa-cloud-upload-alt"></i><p>اضغط لرفع صورة شخصية جديدة</p>
+            </div>
+            <input type="file" id="avatarFile" class="file-input" accept="image/*" onchange="handleAvatarSelect(this)">
+            <div id="selectedAvatarName" style="color:#888;"></div>
+        </div>
+        
+        <div id="editBannerSection" style="display:none;">
+            <div class="upload-area" onclick="document.getElementById('bannerFile').click()">
+                <i class="fas fa-cloud-upload-alt"></i><p>اضغط لرفع صورة غلاف جديدة</p>
+            </div>
+            <input type="file" id="bannerFile" class="file-input" accept="image/*" onchange="handleBannerSelect(this)">
+            <div id="selectedBannerName" style="color:#888;"></div>
+        </div>
+        
+        <button class="btn-primary" onclick="saveChannelChanges()">حفظ التغييرات</button>
+        <button class="btn-secondary" onclick="closeEditChannelModal()">إلغاء</button>
+    </div>
+</div>
+
+<script>
+    // ========== البيانات والمتغيرات ==========
+    let currentUser = {
+        id: 'user_1',
+        username: 'مستخدم ClipVibe',
+        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100',
+        channel: null,
+        following: []
+    };
+
+    let channels = [];
+    let audioEnabled = false;
+
+    // روابط فيديوهات حقيقية
+    const sampleVideos = [
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'
+    ];
+
+    // صور للمنشورات
+    const sampleImages = [
+        'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500',
+        'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
+        'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=500',
+        'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=500'
+    ];
+
+    // المؤثرات الصوتية
+    const sounds = {
+        nav: new Audio('https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3'),
+        like: new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'),
+        follow: new Audio('https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3'),
+        upload: new Audio('https://assets.mixkit.co/active_storage/sfx/2570/2570-preview.mp3'),
+        comment: new Audio('https://assets.mixkit.co/active_storage/sfx/2569/2569-preview.mp3'),
+        delete: new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3')
+    };
+
+    // متغيرات مؤقتة
+    let currentUploadType = 'video';
+    let selectedVideoFile = null;
+    let selectedPhotoFile = null;
+    let selectedAvatarFile = null;
+    let selectedBannerFile = null;
+    let currentEditType = 'info';
+    let currentPostId = null;
+    let videoObserver = null;
+    let previousView = 'feed';
+
+    // ========== وظائف التخزين المحلي ==========
+    function loadFromStorage() {
+        const savedUser = localStorage.getItem('clipvibe_user');
+        const savedChannels = localStorage.getItem('clipvibe_channels');
+        
+        if (savedUser) currentUser = JSON.parse(savedUser);
+        
+        if (savedChannels) {
+            channels = JSON.parse(savedChannels);
+        } else {
+            // بيانات افتراضية
+            channels = [
+                {
+                    id: 'ch1',
+                    name: 'مطعم السعادة',
+                    avatar: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=100',
+                    banner: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500',
+                    bio: 'أشهى الوصفات والمأكولات العربية والعالمية',
+                    category: 'food',
+                    followers: 12500,
+                    posts: [
+                        { 
+                            id: 'p1', 
+                            type: 'video', 
+                            title: 'وصفة البيتزا الإيطالية', 
+                            caption: 'طريقة عمل البيتزا الإيطالية الأصلية في المنزل',
+                            url: sampleVideos[0], 
+                            likes: 1234,
+                            comments: [
+                                { id: 'c1', user: 'محمد', avatar: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=50', text: 'وصفة رائعة!', time: 'منذ ساعة' }
+                            ],
+                            time: 'منذ ساعتين'
+                        },
+                        {
+                            id: 'p4',
+                            type: 'photo',
+                            title: 'طبق اليوم',
+                            caption: 'باستا بالصلصة الحمراء',
+                            url: sampleImages[0],
+                            likes: 567,
+                            comments: [],
+                            time: 'منذ 5 ساعات'
+                        }
+                    ]
+                },
+                {
+                    id: 'ch2',
+                    name: 'رحلات ومغامرات',
+                    avatar: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=100',
+                    banner: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500',
+                    bio: 'اكتشف أجمل الأماكن حول العالم',
+                    category: 'travel',
+                    followers: 34500,
+                    posts: [
+                        { 
+                            id: 'p2', 
+                            type: 'video', 
+                            title: 'جمال الطبيعة', 
+                            caption: 'مناظر طبيعية خلابة',
+                            url: sampleVideos[2], 
+                            likes: 2345,
+                            comments: [
+                                { id: 'c2', user: 'سارة', avatar: 'https://images.unsplash.com/photo-1494790108777-466d68a8b2c8?w=50', text: 'مكان جميل!', time: 'منذ 3 ساعات' }
+                            ],
+                            time: 'منذ 5 ساعات'
+                        }
+                    ]
+                },
+                {
+                    id: 'ch3',
+                    name: 'Fitness Pro',
+                    avatar: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=100',
+                    banner: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=500',
+                    bio: 'نصائح للرياضة واللياقة البدنية',
+                    category: 'sports',
+                    followers: 56700,
+                    posts: [
+                        { 
+                            id: 'p3', 
+                            type: 'video', 
+                            title: 'تمرين كامل للجسم', 
+                            caption: '30 دقيقة تمرين في المنزل',
+                            url: sampleVideos[5], 
+                            likes: 3456,
+                            comments: [],
+                            time: 'منذ 7 ساعات'
+                        }
+                    ]
+                }
+            ];
+        }
+    }
+
+    function saveToStorage() {
+        localStorage.setItem('clipvibe_user', JSON.stringify(currentUser));
+        localStorage.setItem('clipvibe_channels', JSON.stringify(channels));
+    }
+
+    function playSound(type) {
+        if(sounds[type] && audioEnabled) {
+            sounds[type].currentTime = 0;
+            sounds[type].play().catch(() => {});
+        }
+    }
+
+    // ========== تفعيل الصوت التلقائي ==========
+    function enableAutoAudio() {
+        audioEnabled = true;
+        
+        // إخفاء رسالة التفعيل
+        document.getElementById('audioActivation').style.display = 'none';
+        
+        // تشغيل صوت تجريبي لتفعيل الصوت
+        const silentAudio = new Audio('data:audio/mp3;base64,SUQzBAAAAA...');
+        silentAudio.play().then(() => {
+            silentAudio.pause();
+            
+            // تشغيل جميع الفيديوهات مع الصوت
+            document.querySelectorAll('.feed-video').forEach(video => {
+                video.muted = false;
+                video.play().catch(() => {});
+            });
+            
+            // تحديث أزرار الصوت
+            document.querySelectorAll('.volume-btn').forEach(btn => {
+                btn.classList.remove('muted');
+                btn.innerHTML = '<i class="fas fa-volume-up"></i>';
+            });
+            
+            showAlert('✅ تم تفعيل الصوت التلقائي');
+        }).catch(() => {
+            showAlert('❌ الرجاء الضغط على الفيديو لتفعيل الصوت');
+        });
+    }
+
+    // ========== وظائف الفيديو الرئيسية ==========
+    function renderFeed() {
+        const feed = document.getElementById('videoFeed');
+        let allPosts = [];
+        
+        channels.forEach(channel => {
+            channel.posts.forEach(post => {
+                if (post.type === 'video') {
+                    allPosts.push({ ...post, channelName: channel.name, channelAvatar: channel.avatar, channelId: channel.id });
+                }
+            });
+        });
+        
+        // ترتيب عشوائي للتنوع
+        allPosts.sort(() => Math.random() - 0.5);
+        
+        feed.innerHTML = allPosts.map(post => createTikTokVideoHTML(post)).join('');
+        setupTikTokAutoPlay();
+    }
+
+    function renderSubscriptionsFeed() {
+        const container = document.getElementById('subscriptionsFeed');
+        const followingChannels = channels.filter(c => currentUser.following.includes(c.id));
+        
+        let followingPosts = [];
+        followingChannels.forEach(channel => {
+            channel.posts.forEach(post => {
+                if (post.type === 'video') {
+                    followingPosts.push({ ...post, channelName: channel.name, channelAvatar: channel.avatar, channelId: channel.id });
+                }
+            });
+        });
+        
+        if (followingPosts.length === 0) {
+            container.innerHTML = `
+                <div style="height:100vh; display:flex; align-items:center; justify-content:center; color:#888;">
+                    <div style="text-align:center;">
+                        <i class="fas fa-heart" style="font-size:3rem; margin-bottom:15px;"></i>
+                        <p>لا توجد فيديوهات من القنوات التي تتابعها</p>
+                        <p style="font-size:0.9rem; margin-top:10px;">تابع قنوات جديدة لرؤية فيديوهاتهم هنا</p>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+        
+        container.innerHTML = followingPosts.map(post => createTikTokVideoHTML(post)).join('');
+        setupTikTokAutoPlay();
+    }
+
+    // قالب الفيديو مثل تيك توك
+    function createTikTokVideoHTML(post) {
+        const isLiked = post.liked || false;
+        const isFollowing = currentUser.following.includes(post.channelId);
+        
+        return `
+            <div class="video-card" data-video-id="${post.id}">
+                <div class="video-player-container">
+                    <video class="feed-video" loop playsinline preload="auto" autoplay ${!audioEnabled ? 'muted' : ''}>
+                        <source src="${post.url}" type="video/mp4">
+                    </video>
+                    
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-${post.id}"></div>
+                    </div>
+                    
+                    <div class="video-info-overlay">
+                        <div class="video-title">${post.title}</div>
+                        <div class="video-caption">${post.caption || ''}</div>
+                        
+                        <div class="channel-info" onclick="viewChannel('${post.channelId}')">
+                            <div class="channel-avatar-small">
+                                <img src="${post.channelAvatar}" alt="${post.channelName}">
+                            </div>
+                            <div class="channel-name">${post.channelName}</div>
+                            ${post.channelId !== currentUser.channel?.id ? 
+                                `<button class="follow-btn-small ${isFollowing ? 'following' : ''}" onclick="toggleFollow('${post.channelId}', event)">
+                                    ${isFollowing ? 'متابع' : '+ متابعة'}
+                                </button>` : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="action-sidebar">
+                        <button class="action-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike(this, '${post.id}')">
+                            <i class="fas fa-heart"></i>
+                            <span>${formatNumber(post.likes || 0)}</span>
+                        </button>
+                        
+                        <button class="action-btn" onclick="openComments('${post.id}')">
+                            <i class="fas fa-comment"></i>
+                            <span>${formatNumber(post.comments?.length || 0)}</span>
+                        </button>
+                        
+                        <button class="action-btn" onclick="sharePost('${post.id}')">
+                            <i class="fas fa-share"></i>
+                        </button>
+                    </div>
+                    
+                    <button class="volume-btn ${!audioEnabled ? 'muted' : ''}" onclick="toggleVideoVolume(this, event)">
+                        <i class="fas ${!audioEnabled ? 'fa-volume-mute' : 'fa-volume-up'}"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // تشغيل تلقائي مثل تيك توك
+    function setupTikTokAutoPlay() {
+        if (videoObserver) {
+            videoObserver.disconnect();
+        }
+        
+        videoObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                const videoCard = entry.target;
+                const video = videoCard.querySelector('video');
+                const volumeBtn = videoCard.querySelector('.volume-btn');
+                
+                if (entry.isIntersecting) {
+                    // تشغيل الفيديو
+                    video.play().catch(() => {});
+                    
+                    // تحديث حالة الصوت
+                    if (audioEnabled) {
+                        video.muted = false;
+                        if (volumeBtn) {
+                            volumeBtn.classList.remove('muted');
+                            volumeBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
+                        }
+                    }
+                    
+                    // متابعة التقدم
+                    trackVideoProgress(video, videoCard);
+                    
+                } else {
+                    // إيقاف الفيديو
+                    video.pause();
+                    video.currentTime = 0;
+                }
+            });
+        }, { 
+            threshold: 0.7,
+            rootMargin: '0px'
+        });
+
+        document.querySelectorAll('.video-card').forEach(card => {
+            videoObserver.observe(card);
+        });
+    }
+
+    // متابعة تقدم الفيديو
+    function trackVideoProgress(video, card) {
+        const progressId = card.querySelector('.progress-fill');
+        
+        function updateProgress() {
+            if (video.duration) {
+                const progress = (video.currentTime / video.duration) * 100;
+                progressId.style.width = progress + '%';
+            }
+            requestAnimationFrame(updateProgress);
+        }
+        
+        video.addEventListener('play', () => {
+            requestAnimationFrame(updateProgress);
+        });
+    }
+
+    // التحكم في الصوت
+    function toggleVideoVolume(btn, event) {
+        event.stopPropagation();
+        const video = btn.closest('.video-player-container').querySelector('video');
+        
+        if (video) {
+            if (!audioEnabled) {
+                enableAutoAudio();
+                return;
+            }
+            
+            video.muted = !video.muted;
+            btn.classList.toggle('muted');
+            btn.innerHTML = video.muted ? '<i class="fas fa-volume-mute"></i>' : '<i class="fas fa-volume-up"></i>';
+        }
+    }
+
+    // تنسيق الأرقام
+    function formatNumber(num) {
+        if (num >= 1000000) {
+            return (num/1000000).toFixed(1) + 'M';
+        }
+        if (num >= 1000) {
+            return (num/1000).toFixed(1) + 'K';
+        }
+        return num;
+    }
+
+    // ========== وظائف عرض القناة ==========
+    function viewChannel(channelId) {
+        const channel = channels.find(c => c.id === channelId);
+        if (!channel) return;
+        
+        previousView = document.querySelector('.view.active')?.id || 'feedView';
+        
+        const isFollowing = currentUser.following.includes(channelId);
+        const isMyChannel = currentUser.channel?.id === channelId;
+        
+        // تقسيم المنشورات
+        const videos = channel.posts.filter(p => p.type === 'video');
+        const photos = channel.posts.filter(p => p.type === 'photo');
+        
+        const container = document.getElementById('singleChannelContent');
+        container.innerHTML = `
+            <div class="channel-header">
+                <div class="channel-banner">
+                    <img src="${channel.banner}" onerror="this.src='https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=500'">
+                </div>
+                <div class="channel-avatar-large">
+                    <img src="${channel.avatar}" onerror="this.src='https://images.unsplash.com/photo-1511367461989-f85a21fda167?w=100'">
+                </div>
+            </div>
+            
+            <div class="channel-info-large">
+                <div class="channel-name-large">${channel.name}</div>
+                <div class="channel-bio">${channel.bio || ''}</div>
+                
+                <div class="channel-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">${channel.posts.length}</div>
+                        <div class="stat-label">منشورات</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${formatNumber(channel.followers)}</div>
+                        <div class="stat-label">متابعين</div>
+                    </div>
+                </div>
+                
+                ${!isMyChannel ? 
+                    `<div class="channel-actions">
+                        <button class="channel-action-btn ${isFollowing ? 'following' : ''}" onclick="toggleFollow('${channelId}', event)">
+                            ${isFollowing ? 'متابع ✓' : '+ متابعة'}
+                        </button>
+                    </div>` : ''
+                }
+            </div>
+            
+            <div class="channel-tabs">
+                <div class="tab active" onclick="showChannelTab('${channelId}', 'videos')">فيديوهات</div>
+                <div class="tab" onclick="showChannelTab('${channelId}', 'photos')">صور</div>
+            </div>
+            
+            <div id="channelTabContent" class="channel-content-grid">
+                ${videos.map(post => createChannelContentHTML(post, channel, isMyChannel)).join('')}
+            </div>
+        `;
+        
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById('singleChannelView').classList.add('active');
+    }
+
+    function showChannelTab(channelId, type) {
+        const channel = channels.find(c => c.id === channelId);
+        const isMyChannel = currentUser.channel?.id === channelId;
+        const container = document.getElementById('channelTabContent');
+        
+        const filteredPosts = channel.posts.filter(p => p.type === (type === 'videos' ? 'video' : 'photo'));
+        
+        container.innerHTML = filteredPosts.map(post => 
+            createChannelContentHTML(post, channel, isMyChannel)
+        ).join('');
+        
+        // تحديث التبويبات
+        document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+        const tabs = document.querySelectorAll('.tab');
+        if (type === 'videos') tabs[0].classList.add('active');
+        else tabs[1].classList.add('active');
+    }
+
+    function createChannelContentHTML(post, channel, isMyChannel) {
+        return `
+            <div class="channel-content-item" onclick="playContent('${post.url}', '${post.type}')">
+                ${post.type === 'video' ? 
+                    `<video loop muted playsinline>
+                        <source src="${post.url}" type="video/mp4">
+                    </video>` : 
+                    `<img src="${post.url}" alt="${post.title}">`
+                }
+                <div class="channel-content-overlay">
+                    <div class="channel-content-title">${post.title}</div>
+                    <div class="channel-content-stats">
+                        <span><i class="fas fa-heart"></i> ${formatNumber(post.likes)}</span>
+                        ${post.type === 'video' ? 
+                            `<span><i class="fas fa-comment"></i> ${post.comments?.length || 0}</span>` : ''
+                        }
+                    </div>
+                </div>
+                ${isMyChannel ? 
+                    `<button class="delete-btn" onclick="deletePost('${post.id}', event)"><i class="fas fa-trash"></i></button>` : ''
+                }
+            </div>
+        `;
+    }
+
+    function playContent(url, type) {
+        if (type === 'video') {
+            const video = document.getElementById('fullscreenVideo');
+            video.src = url;
+            video.muted = !audioEnabled;
+            video.play();
+            document.getElementById('fullscreenModal').classList.add('active');
+        } else {
+            // عرض الصورة في نافذة منفصلة
+            const imgWindow = window.open('', '_blank');
+            imgWindow.document.write(`
+                <html>
+                <head><title>صورة</title></head>
+                <body style="margin:0; background:black; display:flex; align-items:center; justify-content:center;">
+                    <img src="${url}" style="max-width:100%; max-height:100vh; object-fit:contain;">
+                </body>
+                </html>
+            `);
+        }
+    }
+
+    // ========== وظائف حذف المنشورات ==========
+    function deletePost(postId, event) {
+        event.stopPropagation();
+        
+        if (!confirm('هل أنت متأكد من حذف هذا المنشور؟')) return;
+        
+        playSound('delete');
+        
+        // حذف من قناة المستخدم
+        if (currentUser.channel && currentUser.channel.posts) {
+            const index = currentUser.channel.posts.findIndex(p => p.id === postId);
+            if (index !== -1) {
+                currentUser.channel.posts.splice(index, 1);
+            }
+        }
+        
+        // حذف من مصفوفة القنوات
+        for (let channel of channels) {
+            const index = channel.posts.findIndex(p => p.id === postId);
+            if (index !== -1) {
+                channel.posts.splice(index, 1);
+                break;
+            }
+        }
+        
+        saveToStorage();
+        showAlert('تم حذف المنشور');
+        
+        // تحديث الواجهة
+        if (document.getElementById('singleChannelView').classList.contains('active')) {
+            const channelId = document.querySelector('#singleChannelView .channel-name-large')?.textContent;
+            if (channelId) {
+                const channel = channels.find(c => c.name === channelId);
+                if (channel) viewChannel(channel.id);
+            }
+        } else if (document.getElementById('channelView').classList.contains('active')) {
+            renderMyChannel();
+        } else if (document.getElementById('feedView').classList.contains('active')) {
+            renderFeed();
+        }
+    }
+
+    // ========== وظائف تعديل القناة ==========
+    function openEditChannelModal(type = 'info') {
+        if (!currentUser.channel) return;
+        
+        currentEditType = type;
+        
+        // تعبئة البيانات الحالية
+        document.getElementById('editChannelName').value = currentUser.channel.name || '';
+        document.getElementById('editChannelCategory').value = currentUser.channel.category || 'general';
+        document.getElementById('editChannelBio').value = currentUser.channel.bio || '';
+        
+        // إعادة ضبط الأقسام
+        selectEditType(type);
+        
+        document.getElementById('editChannelModal').classList.add('active');
+    }
+
+    function closeEditChannelModal() {
+        document.getElementById('editChannelModal').classList.remove('active');
+        selectedAvatarFile = null;
+        selectedBannerFile = null;
+        document.getElementById('selectedAvatarName').textContent = '';
+        document.getElementById('selectedBannerName').textContent = '';
+    }
+
+    function selectEditType(type) {
+        currentEditType = type;
+        
+        document.getElementById('infoOption').classList.toggle('active', type === 'info');
+        document.getElementById('avatarOption').classList.toggle('active', type === 'avatar');
+        document.getElementById('bannerOption').classList.toggle('active', type === 'banner');
+        
+        document.getElementById('editInfoSection').style.display = type === 'info' ? 'block' : 'none';
+        document.getElementById('editAvatarSection').style.display = type === 'avatar' ? 'block' : 'none';
+        document.getElementById('editBannerSection').style.display = type === 'banner' ? 'block' : 'none';
+    }
+
+    function handleAvatarSelect(input) {
+        selectedAvatarFile = input.files[0];
+        document.getElementById('selectedAvatarName').textContent = selectedAvatarFile?.name || '';
+    }
+
+    function handleBannerSelect(input) {
+        selectedBannerFile = input.files[0];
+        document.getElementById('selectedBannerName').textContent = selectedBannerFile?.name || '';
+    }
+
+    function saveChannelChanges() {
+        if (!currentUser.channel) return;
+        
+        if (currentEditType === 'info') {
+            currentUser.channel.name = document.getElementById('editChannelName').value;
+            currentUser.channel.category = document.getElementById('editChannelCategory').value;
+            currentUser.channel.bio = document.getElementById('editChannelBio').value;
+            showAlert('تم تحديث معلومات القناة');
+        } else if (currentEditType === 'avatar' && selectedAvatarFile) {
+            currentUser.channel.avatar = URL.createObjectURL(selectedAvatarFile);
+            showAlert('تم تحديث الصورة الشخصية');
+        } else if (currentEditType === 'banner' && selectedBannerFile) {
+            currentUser.channel.banner = URL.createObjectURL(selectedBannerFile);
+            showAlert('تم تحديث صورة الغلاف');
+        }
+        
+        // تحديث في مصفوفة القنوات
+        const channelIndex = channels.findIndex(c => c.id === currentUser.channel.id);
+        if (channelIndex !== -1) {
+            channels[channelIndex] = currentUser.channel;
+        }
+        
+        saveToStorage();
+        closeEditChannelModal();
+        renderMyChannel();
+        
+        // تحديث الصفحة الرئيسية إذا كانت مفتوحة
+        if (document.getElementById('feedView').classList.contains('active')) {
+            renderFeed();
+        }
+    }
+
+    // ========== وظائف القناة الشخصية ==========
+    function renderMyChannel() {
+        if (!currentUser.channel) {
+            document.getElementById('channelContent').innerHTML = `
+                <div style="height:100vh; display:flex; align-items:center; justify-content:center; color:#888;">
+                    <div style="text-align:center;">
+                        <i class="fas fa-user" style="font-size:3rem; margin-bottom:15px;"></i>
+                        <p>ليس لديك قناة بعد</p>
+                        <button class="btn-primary" style="width:auto; padding:10px 30px; margin-top:20px;" onclick="document.getElementById('createChannelModal').classList.add('active')">
+                            إنشاء قناة
+                        </button>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+        
+        const channel = currentUser.channel;
+        const videos = channel.posts?.filter(p => p.type === 'video') || [];
+        const photos = channel.posts?.filter(p => p.type === 'photo') || [];
+        
+        document.getElementById('channelContent').innerHTML = `
+            <div class="channel-page">
+                <div class="channel-header">
+                    <div class="channel-banner" onclick="openEditChannelModal('banner')">
+                        <img src="${channel.banner || 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=500'}" onerror="this.src='https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=500'">
+                    </div>
+                    <div class="channel-avatar-large" onclick="openEditChannelModal('avatar')">
+                        <img src="${channel.avatar || 'https://images.unsplash.com/photo-1511367461989-f85a21fda167?w=100'}" onerror="this.src='https://images.unsplash.com/photo-1511367461989-f85a21fda167?w=100'">
+                    </div>
+                </div>
+                
+                <div class="channel-info-large">
+                    <div class="channel-name-large">${channel.name}</div>
+                    <div class="channel-bio">${channel.bio || 'لا يوجد وصف'}</div>
+                    
+                    <div class="channel-stats">
+                        <div class="stat-item">
+                            <div class="stat-number">${channel.posts?.length || 0}</div>
+                            <div class="stat-label">منشورات</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">${formatNumber(channel.followers || 0)}</div>
+                            <div class="stat-label">متابعين</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">${currentUser.following.length}</div>
+                            <div class="stat-label">يتابع</div>
+                        </div>
+                    </div>
+                    
+                    <div class="channel-actions">
+                        <button class="channel-action-btn" onclick="openEditChannelModal('info')">
+                            تعديل المعلومات
+                        </button>
+                        <button class="channel-action-btn secondary" onclick="openUploadModal()">
+                            رفع محتوى
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="channel-tabs">
+                    <div class="tab active" onclick="showMyChannelTab('videos')">فيديوهاتي</div>
+                    <div class="tab" onclick="showMyChannelTab('photos')">صوري</div>
+                </div>
+                
+                <div id="myChannelTabContent" class="channel-content-grid">
+                    ${videos.map(post => createMyChannelContentHTML(post)).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    function showMyChannelTab(type) {
+        if (!currentUser.channel) return;
+        
+        const channel = currentUser.channel;
+        const container = document.getElementById('myChannelTabContent');
+        
+        const filteredPosts = channel.posts?.filter(p => p.type === (type === 'videos' ? 'video' : 'photo')) || [];
+        
+        container.innerHTML = filteredPosts.map(post => createMyChannelContentHTML(post)).join('');
+        
+        document.querySelectorAll('#channelView .tab').forEach(tab => tab.classList.remove('active'));
+        const tabs = document.querySelectorAll('#channelView .tab');
+        if (type === 'videos') tabs[0].classList.add('active');
+        else tabs[1].classList.add('active');
+    }
+
+    function createMyChannelContentHTML(post) {
+        return `
+            <div class="channel-content-item" onclick="playContent('${post.url}', '${post.type}')">
+                ${post.type === 'video' ? 
+                    `<video loop muted playsinline>
+                        <source src="${post.url}" type="video/mp4">
+                    </video>` : 
+                    `<img src="${post.url}" alt="${post.title}">`
+                }
+                <div class="channel-content-overlay">
+                    <div class="channel-content-title">${post.title}</div>
+                    <div class="channel-content-stats">
+                        <span><i class="fas fa-heart"></i> ${formatNumber(post.likes)}</span>
+                        ${post.type === 'video' ? 
+                            `<span><i class="fas fa-comment"></i> ${post.comments?.length || 0}</span>` : ''
+                        }
+                    </div>
+                </div>
+                <button class="delete-btn" onclick="deletePost('${post.id}', event)"><i class="fas fa-trash"></i></button>
+            </div>
+        `;
+    }
+
+    function goBack() {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(previousView).classList.add('active');
+        
+        if (previousView === 'feedView') {
+            renderFeed();
+        } else if (previousView === 'subscriptionsView') {
+            renderSubscriptionsFeed();
+        }
+    }
+
+    // ========== وظائف التفاعل ==========
+    function toggleLike(btn, postId) {
+        playSound('like');
+        btn.classList.toggle('liked');
+        const likeSpan = btn.querySelector('span');
+        let currentLikes = parseInt(btn.classList.contains('liked') ? 
+            parseInt(likeSpan.textContent) + 1 : 
+            parseInt(likeSpan.textContent) - 1);
+        
+        likeSpan.textContent = formatNumber(currentLikes);
+        
+        for (let channel of channels) {
+            const post = channel.posts.find(p => p.id === postId);
+            if (post) {
+                post.likes = currentLikes;
+                post.liked = btn.classList.contains('liked');
+                saveToStorage();
+                break;
+            }
+        }
+    }
+
+    function toggleFollow(channelId, event) {
+        event.stopPropagation();
+        playSound('follow');
+        
+        const channel = channels.find(c => c.id === channelId);
+        const index = currentUser.following.indexOf(channelId);
+        
+        if (index === -1) {
+            currentUser.following.push(channelId);
+            channel.followers = (channel.followers || 0) + 1;
+            showAlert('تم متابعة القناة');
+        } else {
+            currentUser.following.splice(index, 1);
+            channel.followers = Math.max(0, (channel.followers || 0) - 1);
+            showAlert('تم إلغاء المتابعة');
+        }
+        
+        // تحديث واجهة الزر
+        const btn = event.target.closest('button');
+        if (btn) {
+            btn.classList.toggle('following');
+            btn.textContent = currentUser.following.includes(channelId) ? 'متابع' : '+ متابعة';
+        }
+        
+        saveToStorage();
+    }
+
+    function openComments(postId) {
+        playSound('comment');
+        currentPostId = postId;
+        
+        let foundPost = null;
+        for (let channel of channels) {
+            const post = channel.posts.find(p => p.id === postId);
+            if (post) {
+                foundPost = post;
+                break;
+            }
+        }
+        
+        if (foundPost) {
+            const commentsList = document.getElementById('commentsList');
+            commentsList.innerHTML = (foundPost.comments || []).map(c => `
+                <div style="display:flex; gap:10px; margin-bottom:15px; padding-bottom:10px; border-bottom:1px solid #333;">
+                    <img src="${c.avatar}" style="width:35px; height:35px; border-radius:50%;">
+                    <div style="flex:1;">
+                        <div style="color:#ff0050; font-weight:bold;">${c.user}</div>
+                        <div style="margin:5px 0;">${c.text}</div>
+                        <div style="font-size:0.7rem; color:#888;">${c.time}</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('commentsModal').classList.add('active');
+        }
+    }
+
+    function addComment() {
+        const input = document.getElementById('newComment');
+        const text = input.value.trim();
+        
+        if (!text || !currentPostId) return;
+        
+        playSound('comment');
+        
+        for (let channel of channels) {
+            const post = channel.posts.find(p => p.id === currentPostId);
+            if (post) {
+                if (!post.comments) post.comments = [];
+                
+                post.comments.push({
+                    id: 'c' + Date.now(),
+                    user: currentUser.username,
+                    avatar: currentUser.avatar,
+                    text: text,
+                    time: 'الآن'
+                });
+                
+                saveToStorage();
+                openComments(currentPostId);
+                input.value = '';
+                showAlert('تم إضافة التعليق');
+                break;
+            }
+        }
+    }
+
+    function closeCommentsModal() {
+        document.getElementById('commentsModal').classList.remove('active');
+    }
+
+    function sharePost(postId) {
+        playSound('follow');
+        const dummy = document.createElement('textarea');
+        dummy.value = `https://clipvibe.app/post/${postId}`;
+        document.body.appendChild(dummy);
+        dummy.select();
+        document.execCommand('copy');
+        document.body.removeChild(dummy);
+        showAlert('تم نسخ الرابط');
+    }
+
+    function closeFullscreen() {
+        const video = document.getElementById('fullscreenVideo');
+        video.pause();
+        video.src = '';
+        document.getElementById('fullscreenModal').classList.remove('active');
+    }
+
+    // ========== وظائف رفع المحتوى ==========
+    function openUploadModal() {
+        if (!currentUser.channel) {
+            showAlert('يجب إنشاء قناة أولاً');
+            document.getElementById('createChannelModal').classList.add('active');
+            return;
+        }
+        document.getElementById('uploadModal').classList.add('active');
+    }
+
+    function closeUploadModal() {
+        document.getElementById('uploadModal').classList.remove('active');
+        resetUploadForm();
+    }
+
+    function selectUploadType(type) {
+        currentUploadType = type;
+        document.getElementById('videoOption').classList.toggle('active', type === 'video');
+        document.getElementById('photoOption').classList.toggle('active', type === 'photo');
+        document.getElementById('videoUploadSection').style.display = type === 'video' ? 'block' : 'none';
+        document.getElementById('photoUploadSection').style.display = type === 'photo' ? 'block' : 'none';
+    }
+
+    function handleVideoSelect(input) {
+        selectedVideoFile = input.files[0];
+        document.getElementById('selectedVideoName').textContent = selectedVideoFile?.name || '';
+    }
+
+    function handlePhotoSelect(input) {
+        selectedPhotoFile = input.files[0];
+        document.getElementById('selectedPhotoName').textContent = selectedPhotoFile?.name || '';
+    }
+
+    function uploadContent() {
+        if (!currentUser.channel) {
+            showAlert('يجب إنشاء قناة أولاً');
+            return;
+        }
+
+        if ((currentUploadType === 'video' && !selectedVideoFile) || 
+            (currentUploadType === 'photo' && !selectedPhotoFile)) {
+            showAlert('الرجاء اختيار ملف');
+            return;
+        }
+
+        playSound('upload');
+
+        const title = document.getElementById(currentUploadType === 'video' ? 'videoTitle' : 'photoTitle').value;
+        const caption = document.getElementById(currentUploadType === 'video' ? 'videoCaption' : 'photoCaption').value;
+
+        if (!title) {
+            showAlert('الرجاء إدخال عنوان');
+            return;
+        }
+
+        const fileUrl = URL.createObjectURL(
+            currentUploadType === 'video' ? selectedVideoFile : selectedPhotoFile
+        );
+
+        const newPost = {
+            id: 'post_' + Date.now(),
+            type: currentUploadType,
+            title: title,
+            caption: caption,
+            url: fileUrl,
+            likes: 0,
+            comments: [],
+            time: 'الآن'
+        };
+
+        if (!currentUser.channel.posts) currentUser.channel.posts = [];
+        currentUser.channel.posts.unshift(newPost);
+
+        const channelIndex = channels.findIndex(c => c.id === currentUser.channel.id);
+        if (channelIndex !== -1) {
+            channels[channelIndex].posts.unshift(newPost);
+        } else {
+            channels.push(currentUser.channel);
+        }
+
+        saveToStorage();
+        showAlert('تم رفع المحتوى بنجاح');
+        closeUploadModal();
+        resetUploadForm();
+        
+        if (document.getElementById('feedView').classList.contains('active')) {
+            renderFeed();
+        } else if (document.getElementById('channelView').classList.contains('active')) {
+            renderMyChannel();
+        }
+    }
+
+    function resetUploadForm() {
+        document.getElementById('videoTitle').value = '';
+        document.getElementById('videoCaption').value = '';
+        document.getElementById('photoTitle').value = '';
+        document.getElementById('photoCaption').value = '';
+        document.getElementById('selectedVideoName').textContent = '';
+        document.getElementById('selectedPhotoName').textContent = '';
+        selectedVideoFile = null;
+        selectedPhotoFile = null;
+    }
+
+    // ========== وظائف إنشاء القناة ==========
+    function createChannel() {
+        const name = document.getElementById('newChannelName').value;
+        const category = document.getElementById('newChannelCategory').value;
+        const bio = document.getElementById('newChannelBio').value;
+        
+        if (!name) {
+            showAlert('الرجاء إدخال اسم القناة');
+            return;
+        }
+
+        const newChannel = {
+            id: 'ch_' + Date.now(),
+            name: name,
+            avatar: 'https://images.unsplash.com/photo-1511367461989-f85a21fda167?w=100',
+            banner: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=500',
+            bio: bio,
+            category: category,
+            followers: 0,
+            posts: []
+        };
+
+        currentUser.channel = newChannel;
+        channels.push(newChannel);
+        
+        saveToStorage();
+        document.getElementById('createChannelModal').classList.remove('active');
+        showAlert('تم إنشاء القناة بنجاح');
+        renderMyChannel();
+    }
+
+    function closeCreateChannelModal() {
+        document.getElementById('createChannelModal').classList.remove('active');
+    }
+
+    // ========== وظائف البحث ==========
+    function searchChannels() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const results = document.getElementById('searchResults');
+        
+        if (!query) { 
+            results.classList.remove('active'); 
+            return; 
+        }
+        
+        const filtered = channels.filter(c => c.name.toLowerCase().includes(query));
+        results.innerHTML = filtered.map(c => {
+            const isFollowing = currentUser.following.includes(c.id);
+            return `
+                <div class="search-result-item" onclick="viewChannel('${c.id}')">
+                    <img src="${c.avatar}" style="width:40px; height:40px; border-radius:50%; margin-left:10px;">
+                    <div style="flex:1;">
+                        <div style="font-weight:bold;">${c.name}</div>
+                        <div style="font-size:0.8rem; color:#888;">${formatNumber(c.followers || 0)} متابع</div>
+                    </div>
+                    <button class="follow-btn-small ${isFollowing ? 'following' : ''}" onclick="toggleFollow('${c.id}', event)" style="margin:0;">
+                        ${isFollowing ? 'متابع' : '+ متابعة'}
+                    </button>
+                </div>
+            `;
+        }).join('');
+        results.classList.add('active');
+    }
+
+    // ========== وظائف مساعدة ==========
+    function showAlert(message) {
+        const alert = document.createElement('div');
+        alert.className = 'alert';
+        alert.textContent = message;
+        document.body.appendChild(alert);
+        setTimeout(() => alert.remove(), 3000);
+    }
+
+    function handleNavClick(element, view) {
+        playSound('nav');
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        element.classList.add('active');
+        switchView(view);
+    }
+
+    function switchView(view) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        
+        if (view === 'feed') {
+            renderFeed();
+            document.getElementById('feedView').classList.add('active');
+        } else if (view === 'subscriptions') {
+            renderSubscriptionsFeed();
+            document.getElementById('subscriptionsView').classList.add('active');
+        } else if (view === 'channel') {
+            renderMyChannel();
+            document.getElementById('channelView').classList.add('active');
+        }
+    }
+
+    // ========== بدء التطبيق ==========
+    window.onload = function() {
+        loadFromStorage();
+        renderFeed();
+        
+        // محاولة تشغيل الصوت تلقائياً (قد لا يعمل في بعض المتصفحات)
+        setTimeout(() => {
+            document.querySelectorAll('.feed-video').forEach(video => {
+                video.play().catch(() => {});
+            });
+        }, 100);
+        
+        // إظهار رسالة تفعيل الصوت بعد 2 ثانية إذا لم يتم التفعيل
+        setTimeout(() => {
+            if (!audioEnabled) {
+                document.getElementById('audioActivation').style.display = 'block';
+            }
+        }, 2000);
+    };
+</script>
+
+</body>
+</html>
